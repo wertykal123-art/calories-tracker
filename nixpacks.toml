@@ -1,0 +1,10 @@
+[phases.setup]
+nixPkgs = ["nodejs_20", "openssl"]
+
+# Install with dev dependencies even though Railway sets NODE_ENV=production —
+# the build needs vite/tsc/tailwind/prisma, which live in devDependencies.
+[phases.install]
+cmds = ["npm ci --include=dev"]
+
+[phases.build]
+cmds = ["npm run build"]
