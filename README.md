@@ -23,6 +23,11 @@ protein streak to keep you consistent.
   weight trend chart + 7-day moving average and lean-bulk rate guidance.
 - **Installable PWA** — add to home screen, works offline (app shell).
 - **Single-user login** — your data stays private.
+- **Czech UI** — the whole interface is in Czech (čeština).
+- **Czech-store products** — food search is biased to products sold in Czech stores
+  (Open Food Facts `countries_tags:"en:czech-republic"`), with global fallback.
+- **Barcode scanning** — scan a product's barcode with the camera (ZXing) to pull its
+  nutrition from Open Food Facts. Requires HTTPS (Railway provides it; `localhost` is exempt).
 
 ## Tech stack
 

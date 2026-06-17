@@ -1,12 +1,13 @@
 import { NavLink } from "react-router-dom";
 import { CalendarDays, LayoutDashboard, LineChart, Settings } from "lucide-react";
 import { cn } from "../ui/cn";
+import { t } from "../../lib/strings";
 
 const tabs = [
-  { to: "/", label: "Home", icon: LayoutDashboard, end: true },
-  { to: "/plan", label: "Plan", icon: CalendarDays, end: false },
-  { to: "/metrics", label: "Metrics", icon: LineChart, end: false },
-  { to: "/settings", label: "Settings", icon: Settings, end: false },
+  { to: "/", label: t.nav.home, icon: LayoutDashboard, end: true },
+  { to: "/plan", label: t.nav.plan, icon: CalendarDays, end: false },
+  { to: "/metrics", label: t.nav.metrics, icon: LineChart, end: false },
+  { to: "/settings", label: t.nav.settings, icon: Settings, end: false },
 ];
 
 export function BottomNav() {

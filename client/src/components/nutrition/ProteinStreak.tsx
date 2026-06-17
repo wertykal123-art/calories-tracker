@@ -1,4 +1,5 @@
 import { Flame } from "lucide-react";
+import { t } from "../../lib/strings";
 
 export function ProteinStreak({ days }: { days: number }) {
   const active = days > 0;
@@ -14,12 +15,10 @@ export function ProteinStreak({ days }: { days: number }) {
       <div>
         <p className="text-2xl font-extrabold leading-none tabular-nums">
           {days}
-          <span className="ml-1 text-sm font-medium text-muted">
-            day{days === 1 ? "" : "s"}
-          </span>
+          <span className="ml-1 text-sm font-medium text-muted">{t.streak.days(days)}</span>
         </p>
         <p className="text-xs text-muted">
-          {active ? "Protein streak — keep it lit!" : "Hit your protein to start a streak"}
+          {active ? t.streak.active : t.streak.inactive}
         </p>
       </div>
     </div>

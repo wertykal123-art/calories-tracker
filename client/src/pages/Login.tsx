@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../lib/api";
+import { t } from "../lib/strings";
 
 export default function Login() {
   const { login } = useAuth();
@@ -14,7 +15,7 @@ export default function Login() {
     try {
       await login.mutateAsync({ email, password });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong");
+      setError(err instanceof ApiError ? err.message : t.login.error);
     }
   };
 
@@ -24,13 +25,13 @@ export default function Login() {
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-surface border border-border">
           <Ring />
         </div>
-        <h1 className="text-2xl font-extrabold">Macros</h1>
-        <p className="mt-1 text-sm text-muted">Plan your week. Hit your protein. Build muscle.</p>
+        <h1 className="text-2xl font-extrabold">{t.appName}</h1>
+        <p className="mt-1 text-sm text-muted">{t.tagline}</p>
       </div>
 
       <form onSubmit={onSubmit} className="card space-y-4 p-6 animate-in">
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-muted">Email</label>
+          <label className="mb-1.5 block text-sm font-medium text-muted">{t.common.email}</label>
           <input
             type="email"
             className="input"
@@ -42,7 +43,7 @@ export default function Login() {
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-muted">Password</label>
+          <label className="mb-1.5 block text-sm font-medium text-muted">{t.common.password}</label>
           <input
             type="password"
             className="input"
@@ -55,7 +56,7 @@ export default function Login() {
         </div>
         {error && <p className="text-sm text-fat">{error}</p>}
         <button type="submit" className="btn-primary w-full" disabled={login.isPending}>
-          {login.isPending ? "Signing in…" : "Sign in"}
+          {login.isPending ? t.login.signingIn : t.login.signIn}
         </button>
       </form>
     </div>

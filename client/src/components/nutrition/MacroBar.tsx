@@ -1,5 +1,6 @@
 import { fmt, clamp } from "../../lib/format";
 import { cn } from "../ui/cn";
+import { t } from "../../lib/strings";
 
 interface Props {
   label: string;
@@ -40,10 +41,10 @@ export function MacroBar({ label, value, target, unit = "g", color, hero }: Prop
         <p className="mt-1.5 text-xs text-muted">
           {remaining > 0 ? (
             <>
-              <span className="text-protein font-semibold">{fmt(remaining)}{unit}</span> to go
+              <span className="text-protein font-semibold">{fmt(remaining)}{unit}</span> {t.macro.toGo}
             </>
           ) : (
-            <span className="text-good font-semibold">Target hit 💪</span>
+            <span className="text-good font-semibold">{t.macro.hit}</span>
           )}
         </p>
       )}

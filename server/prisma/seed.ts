@@ -12,14 +12,14 @@ function mondayOf(date: Date): Date {
 }
 
 const FOODS = [
-  { name: "Chicken breast, raw", kcalPer100g: 120, proteinPer100g: 23, carbsPer100g: 0, fatPer100g: 2.6, isFavorite: true },
-  { name: "Rolled oats", kcalPer100g: 379, proteinPer100g: 13, carbsPer100g: 67, fatPer100g: 7, fiberPer100g: 10, isFavorite: true },
-  { name: "Whey protein", kcalPer100g: 400, proteinPer100g: 80, carbsPer100g: 8, fatPer100g: 6, isFavorite: true },
-  { name: "White rice, cooked", kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, isFavorite: true },
-  { name: "Whole eggs", kcalPer100g: 143, proteinPer100g: 13, carbsPer100g: 0.7, fatPer100g: 9.5, isFavorite: true },
-  { name: "Banana", kcalPer100g: 89, proteinPer100g: 1.1, carbsPer100g: 23, fatPer100g: 0.3, sugarPer100g: 12, isFavorite: false },
-  { name: "Greek yogurt 0%", kcalPer100g: 59, proteinPer100g: 10, carbsPer100g: 3.6, fatPer100g: 0.4, isFavorite: true },
-  { name: "Olive oil", kcalPer100g: 884, proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 100, isFavorite: false },
+  { name: "Kuřecí prsa, syrová", kcalPer100g: 120, proteinPer100g: 23, carbsPer100g: 0, fatPer100g: 2.6, isFavorite: true },
+  { name: "Ovesné vločky", kcalPer100g: 379, proteinPer100g: 13, carbsPer100g: 67, fatPer100g: 7, fiberPer100g: 10, isFavorite: true },
+  { name: "Syrovátkový protein", kcalPer100g: 400, proteinPer100g: 80, carbsPer100g: 8, fatPer100g: 6, isFavorite: true },
+  { name: "Rýže, vařená", kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, isFavorite: true },
+  { name: "Vejce", kcalPer100g: 143, proteinPer100g: 13, carbsPer100g: 0.7, fatPer100g: 9.5, isFavorite: true },
+  { name: "Banán", kcalPer100g: 89, proteinPer100g: 1.1, carbsPer100g: 23, fatPer100g: 0.3, sugarPer100g: 12, isFavorite: false },
+  { name: "Bílý jogurt 0%", kcalPer100g: 59, proteinPer100g: 10, carbsPer100g: 3.6, fatPer100g: 0.4, isFavorite: true },
+  { name: "Olivový olej", kcalPer100g: 884, proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 100, isFavorite: false },
 ];
 
 async function main() {
@@ -95,20 +95,20 @@ async function main() {
     // Seed Mon–Wed with a realistic muscle-gain day.
     for (let d = 0; d < 3; d++) {
       await addMeal(d, MealType.BREAKFAST, [
-        { name: "Rolled oats", qty: 80 },
-        { name: "Whey protein", qty: 30 },
-        { name: "Banana", qty: 120 },
+        { name: "Ovesné vločky", qty: 80 },
+        { name: "Syrovátkový protein", qty: 30 },
+        { name: "Banán", qty: 120 },
       ]);
       await addMeal(d, MealType.LUNCH, [
-        { name: "Chicken breast, raw", qty: 200 },
-        { name: "White rice, cooked", qty: 250 },
-        { name: "Olive oil", qty: 10 },
+        { name: "Kuřecí prsa, syrová", qty: 200 },
+        { name: "Rýže, vařená", qty: 250 },
+        { name: "Olivový olej", qty: 10 },
       ]);
       await addMeal(d, MealType.DINNER, [
-        { name: "Whole eggs", qty: 150 },
-        { name: "White rice, cooked", qty: 200 },
+        { name: "Vejce", qty: 150 },
+        { name: "Rýže, vařená", qty: 200 },
       ]);
-      await addMeal(d, MealType.SNACK, [{ name: "Greek yogurt 0%", qty: 200 }]);
+      await addMeal(d, MealType.SNACK, [{ name: "Bílý jogurt 0%", qty: 200 }]);
     }
     console.log("✔ sample meals seeded (Mon–Wed)");
   }

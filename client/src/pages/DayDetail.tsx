@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { format } from "date-fns";
 import { ChevronLeft, Plus } from "lucide-react";
-import { MEAL_TYPES, MEAL_TYPE_LABELS, type AddMealItemInput, type MealType } from "@ct/shared";
+import { MEAL_TYPES, type AddMealItemInput, type MealType } from "@ct/shared";
 import { useWeekPlan, useMealMutations } from "../hooks/useWeekPlan";
 import { useTargets } from "../hooks/useTargets";
 import { dateForDay } from "../lib/week";
@@ -11,6 +10,7 @@ import { FullScreenSpinner } from "../components/ui/Spinner";
 import { MealCard } from "../components/meals/MealCard";
 import { MacroBar } from "../components/nutrition/MacroBar";
 import { Sheet } from "../components/ui/Sheet";
+import { MEAL_LABELS_CS, t, fmtDate } from "../lib/strings";
 
 export default function DayDetail() {
   const { weekStart = "", day = "0" } = useParams();
@@ -35,24 +35,24 @@ export default function DayDetail() {
           <ChevronLeft size={22} />
         </Link>
         <div>
-          <p className="text-xs text-muted">{format(date, "EEEE")}</p>
-          <h1 className="text-xl font-extrabold">{format(date, "MMMM d")}</h1>
+          <p className="text-xs text-muted capitalize">{fmtDate(date, "EEEE")}</p>
+          <h1 className="text-xl font-extrabold">{fmtDate(date, "d. MMMM")}</h1>
         </div>
       </header>
 
       {/* Day totals vs target */}
       <section className="card space-y-3 p-4">
         <div className="flex items-baseline justify-between">
-          <span className="font-bold">Day total</span>
+          <span className="font-bold">{t.day.dayTotal}</span>
           <span className="tabular-nums">
             <span className="text-xl font-extrabold text-kcal">{fmt(dayData.totals.kcal)}</span>
             {dailyTarget && <span className="text-sm text-muted"> / {fmt(dailyTarget.kcal)} kcal</span>}
           </span>
         </div>
-        <MacroBar label="Protein" value={dayData.totals.protein} target={dailyTarget?.proteinG ?? null} color="protein" />
+        <MacroBar label={t.common.protein} value={dayData.totals.protein} target={dailyTarget?.proteinG ?? null} color="protein" />
         <div className="grid grid-cols-2 gap-3">
-          <MacroBar label="Carbs" value={dayData.totals.carbs} target={dailyTarget?.carbsG ?? null} color="carbs" />
-          <MacroBar label="Fat" value={dayData.totals.fat} target={dailyTarget?.fatG ?? null} color="fat" />
+          <MacroBar label={t.common.carbs} value={dayData.totals.carbs} target={dailyTarget?.carbsG ?? null} color="carbs" />
+          <MacroBar label={t.common.fat} value={dayData.totals.fat} target={dailyTarget?.fatG ?? null} color="fat" />
         </div>
       </section>
 
@@ -72,10 +72,10 @@ export default function DayDetail() {
       </div>
 
       <button onClick={() => setAddOpen(true)} className="btn-ghost w-full">
-        <Plus size={18} /> Add a meal
+        <Plus size={18} /> {t.day.addMeal}
       </button>
 
-      <Sheet open={addOpen} onClose={() => setAddOpen(false)} title="Add a meal">
+      <Sheet open={addOpen} onClose={() => setAddOpen(false)} title={t.day.addMealTitle}>
         <div className="grid grid-cols-2 gap-3">
           {MEAL_TYPES.map((mt: MealType) => (
             <button
@@ -86,8 +86,8 @@ export default function DayDetail() {
               }}
               className="card flex flex-col items-center gap-1 p-4 active:scale-95 transition"
             >
-              <span className="font-semibold">{MEAL_TYPE_LABELS[mt]}</span>
-              {existingTypes.has(mt) && <span className="text-[11px] text-muted">already added</span>}
+              <span className="font-semibold">{MEAL_LABELS_CS[mt]}</span>
+              {existingTypes.has(mt) && <span className="text-[11px] text-muted">{t.day.alreadyAdded}</span>}
             </button>
           ))}
         </div>

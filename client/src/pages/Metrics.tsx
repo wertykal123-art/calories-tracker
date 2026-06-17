@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { format, differenceInCalendarDays } from "date-fns";
+import { differenceInCalendarDays } from "date-fns";
 import { Plus, Trash2 } from "lucide-react";
 import { useMetrics, useMetricMutations } from "../hooks/useMetrics";
 import { isoToday } from "../lib/week";
@@ -7,6 +7,7 @@ import { fmt1 } from "../lib/format";
 import { FullScreenSpinner } from "../components/ui/Spinner";
 import { Sheet } from "../components/ui/Sheet";
 import { WeightTrendChart } from "../components/charts/WeightTrendChart";
+import { t, fmtDate } from "../lib/strings";
 import type { BodyMetricDTO } from "../lib/types";
 
 function movingAvg(values: (number | null)[], window: number): (number | null)[] {
@@ -48,20 +49,20 @@ export default function Metrics() {
   return (
     <div className="animate-in space-y-5">
       <header className="flex items-center justify-between pt-2">
-        <h1 className="text-2xl font-extrabold">Metrics</h1>
+        <h1 className="text-2xl font-extrabold">{t.metrics.title}</h1>
         <button onClick={() => setOpen(true)} className="btn-primary px-3 py-2 text-sm">
-          <Plus size={16} /> Log
+          <Plus size={16} /> {t.metrics.log}
         </button>
       </header>
 
       <div className="grid grid-cols-3 gap-3">
-        <Stat label="Weight" value={latestWeight?.weightKg != null ? `${fmt1(latestWeight.weightKg)}` : "—"} unit="kg" />
-        <Stat label="Body fat" value={latestBf?.bodyFatPct != null ? `${fmt1(latestBf.bodyFatPct)}` : "—"} unit="%" />
-        <Stat label="BMI" value={bmi ? fmt1(bmi) : "—"} unit="" />
+        <Stat label={t.metrics.weight} value={latestWeight?.weightKg != null ? `${fmt1(latestWeight.weightKg)}` : "—"} unit="kg" />
+        <Stat label={t.metrics.bodyFat} value={latestBf?.bodyFatPct != null ? `${fmt1(latestBf.bodyFatPct)}` : "—"} unit="%" />
+        <Stat label={t.metrics.bmi} value={bmi ? fmt1(bmi) : "—"} unit="" />
       </div>
 
       <section className="card p-4">
-        <h2 className="mb-2 font-bold">Weight trend</h2>
+        <h2 className="mb-2 font-bold">{t.metrics.weightTrend}</h2>
         <WeightTrendChart data={chartData} />
         {rate && (
           <div className="mt-3 rounded-xl bg-surface-2 p-3 text-sm">
@@ -72,9 +73,9 @@ export default function Metrics() {
                 }
               >
                 {rate.kgPerWeek > 0 ? "+" : ""}
-                {fmt1(rate.kgPerWeek)} kg / week
+                {fmt1(rate.kgPerWeek)} kg / {t.metrics.perWeek}
               </span>{" "}
-              <span className="text-muted">over {rate.days} days</span>
+              <span className="text-muted">{t.metrics.overDays(rate.days)}</span>
             </p>
             <p className="mt-1 text-xs text-muted">{rate.guidance}</p>
           </div>
@@ -82,17 +83,17 @@ export default function Metrics() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-bold">History</h2>
-        {(data ?? []).length === 0 && <p className="text-sm text-muted">No measurements yet.</p>}
+        <h2 className="font-bold">{t.metrics.history}</h2>
+        {(data ?? []).length === 0 && <p className="text-sm text-muted">{t.metrics.noMeasurements}</p>}
         {[...(data ?? [])].reverse().map((m) => (
           <div key={m.id} className="card flex items-center justify-between p-3">
             <div>
-              <p className="text-sm font-semibold">{format(new Date(m.measuredAt), "EEE, MMM d yyyy")}</p>
+              <p className="text-sm font-semibold capitalize">{fmtDate(new Date(m.measuredAt), "EEE d. MMM yyyy")}</p>
               <p className="text-xs text-muted tabular-nums">
                 {[
                   m.weightKg != null && `${fmt1(m.weightKg)} kg`,
-                  m.bodyFatPct != null && `${fmt1(m.bodyFatPct)}% bf`,
-                  m.waistCm != null && `waist ${fmt1(m.waistCm)}`,
+                  m.bodyFatPct != null && `${fmt1(m.bodyFatPct)}% tuk`,
+                  m.waistCm != null && `pas ${fmt1(m.waistCm)}`,
                 ]
                   .filter(Boolean)
                   .join(" · ") || "—"}
@@ -140,15 +141,15 @@ function computeRate(data: BodyMetricDTO[]) {
 
   let guidance: string;
   if (kgPerWeek >= 0.2 && kgPerWeek <= 0.5) {
-    guidance = "Right in the lean-bulk sweet spot for muscle gain. 💪";
+    guidance = t.metrics.guidance.sweet;
   } else if (kgPerWeek > 0.5) {
-    guidance = "Gaining fast — consider trimming calories a little to stay lean.";
+    guidance = t.metrics.guidance.fast;
   } else if (kgPerWeek > 0) {
-    guidance = "Slow gain. Nudge calories up if you want to build faster.";
+    guidance = t.metrics.guidance.slow;
   } else if (kgPerWeek === 0) {
-    guidance = "Maintaining. Add a small surplus to grow.";
+    guidance = t.metrics.guidance.maintain;
   } else {
-    guidance = "Losing weight — eat more to fuel muscle growth.";
+    guidance = t.metrics.guidance.losing;
   }
   return { kgPerWeek, days, guidance };
 }
@@ -186,19 +187,19 @@ function AddMetricSheet({
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Log measurement">
+    <Sheet open={open} onClose={onClose} title={t.metrics.logTitle}>
       <form onSubmit={submit} className="space-y-3">
         <label className="block">
-          <span className="mb-1 block text-xs text-muted">Date</span>
+          <span className="mb-1 block text-xs text-muted">{t.metrics.date}</span>
           <input type="date" className="input" value={form.measuredAt} onChange={set("measuredAt")} required />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Weight (kg)" value={form.weightKg} onChange={set("weightKg")} autoFocus />
-          <Field label="Body fat (%)" value={form.bodyFatPct} onChange={set("bodyFatPct")} />
-          <Field label="Height (cm)" value={form.heightCm} onChange={set("heightCm")} />
-          <Field label="Waist (cm)" value={form.waistCm} onChange={set("waistCm")} />
+          <Field label={`${t.metrics.weight} (kg)`} value={form.weightKg} onChange={set("weightKg")} autoFocus />
+          <Field label={`${t.metrics.bodyFat} (%)`} value={form.bodyFatPct} onChange={set("bodyFatPct")} />
+          <Field label={`${t.metrics.height} (cm)`} value={form.heightCm} onChange={set("heightCm")} />
+          <Field label={`${t.metrics.waist} (cm)`} value={form.waistCm} onChange={set("waistCm")} />
         </div>
-        <button className="btn-primary w-full">Save measurement</button>
+        <button className="btn-primary w-full">{t.metrics.saveMeasurement}</button>
       </form>
     </Sheet>
   );

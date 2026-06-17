@@ -7,7 +7,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { format } from "date-fns";
+import { fmtDate, t } from "../../lib/strings";
 
 interface Point {
   date: string;
@@ -19,7 +19,7 @@ export function WeightTrendChart({ data }: { data: Point[] }) {
   if (data.length < 2) {
     return (
       <div className="flex h-48 items-center justify-center text-sm text-muted">
-        Log at least two weigh-ins to see your trend.
+        {t.metrics.needTwo}
       </div>
     );
   }
@@ -33,7 +33,7 @@ export function WeightTrendChart({ data }: { data: Point[] }) {
         <CartesianGrid stroke="#2a2f3a" strokeDasharray="3 3" vertical={false} />
         <XAxis
           dataKey="date"
-          tickFormatter={(d) => format(new Date(d), "MMM d")}
+          tickFormatter={(d) => fmtDate(new Date(d), "d. M.")}
           tick={{ fill: "#8b93a7", fontSize: 11 }}
           stroke="#2a2f3a"
           minTickGap={24}
@@ -46,8 +46,8 @@ export function WeightTrendChart({ data }: { data: Point[] }) {
             borderRadius: 12,
             color: "#e8ebf2",
           }}
-          labelFormatter={(d) => format(new Date(d as string), "EEE, MMM d")}
-          formatter={(v: number, name) => [`${v} kg`, name === "avg" ? "7-day avg" : "Weight"]}
+          labelFormatter={(d) => fmtDate(new Date(d as string), "EEE d. MMM")}
+          formatter={(v: number, name) => [`${v} kg`, name === "avg" ? t.metrics.avg7 : t.metrics.weight]}
         />
         <Line
           type="monotone"

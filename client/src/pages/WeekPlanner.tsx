@@ -13,14 +13,13 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { ChevronLeft, ChevronRight, Copy, GripVertical } from "lucide-react";
-import { MEAL_TYPE_LABELS, WEEKDAYS } from "@ct/shared";
 import { useWeekPlan, useMealMutations } from "../hooks/useWeekPlan";
 import { useTargets } from "../hooks/useTargets";
 import { shiftWeek, todayWeekStart, weekLabel, dateForDay, todayIndexIn } from "../lib/week";
-import { format } from "date-fns";
 import { fmt } from "../lib/format";
 import { FullScreenSpinner } from "../components/ui/Spinner";
 import { cn } from "../components/ui/cn";
+import { MEAL_LABELS_CS, WEEKDAYS_CS, t, fmtDate } from "../lib/strings";
 import type { PlannedMealDTO } from "../lib/types";
 
 export default function WeekPlanner() {
@@ -71,10 +70,10 @@ export default function WeekPlanner() {
           <h1 className="text-lg font-extrabold">{weekLabel(weekStart)}</h1>
           {weekStart !== todayWeekStart() ? (
             <button onClick={() => setWeekStart(todayWeekStart())} className="text-xs text-accent">
-              Jump to this week
+              {t.planner.jumpToThisWeek}
             </button>
           ) : (
-            <p className="text-xs text-muted">This week</p>
+            <p className="text-xs text-muted">{t.planner.thisWeek}</p>
           )}
         </div>
         <button
@@ -89,7 +88,7 @@ export default function WeekPlanner() {
       {weeklyTarget && (
         <section className="card p-4">
           <div className="flex items-baseline justify-between">
-            <span className="text-sm font-bold">Week total</span>
+            <span className="text-sm font-bold">{t.planner.weekTotal}</span>
             <span className="tabular-nums text-sm">
               <span className="font-extrabold text-kcal">{fmt(w.weekTotals.kcal)}</span>
               <span className="text-muted"> / {fmt(weeklyTarget.kcal)} kcal</span>
@@ -97,16 +96,14 @@ export default function WeekPlanner() {
           </div>
           <div className="mt-2 flex gap-4 text-xs text-muted tabular-nums">
             <span>
-              Protein <span className="font-semibold text-protein">{fmt(w.weekTotals.protein)}</span>
+              {t.common.protein} <span className="font-semibold text-protein">{fmt(w.weekTotals.protein)}</span>
               {weeklyTarget.proteinG ? ` / ${fmt(weeklyTarget.proteinG)}g` : "g"}
             </span>
           </div>
         </section>
       )}
 
-      <p className="px-1 text-xs text-muted">
-        Tap a day to edit · hold & drag a meal to move it to another day
-      </p>
+      <p className="px-1 text-xs text-muted">{t.planner.hint}</p>
 
       {/* Days */}
       <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd}>
@@ -137,7 +134,7 @@ export default function WeekPlanner() {
         <DragOverlay>
           {dragging && (
             <div className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-black shadow-lg">
-              {MEAL_TYPE_LABELS[dragging.mealType]}
+              {MEAL_LABELS_CS[dragging.mealType]}
             </div>
           )}
         </DragOverlay>
@@ -154,7 +151,7 @@ export default function WeekPlanner() {
         }
         className="btn-ghost w-full text-sm"
       >
-        <Copy size={16} /> Copy this week → next week
+        <Copy size={16} /> {t.planner.copyToNextWeek}
       </button>
     </div>
   );
@@ -198,17 +195,17 @@ function DayRow({
               isToday ? "bg-accent text-black" : "bg-surface-2",
             )}
           >
-            <span className="text-[10px] font-bold leading-none">{WEEKDAYS[dayOfWeek]}</span>
-            <span className="text-sm font-extrabold leading-none">{format(date, "d")}</span>
+            <span className="text-[10px] font-bold leading-none">{WEEKDAYS_CS[dayOfWeek]}</span>
+            <span className="text-sm font-extrabold leading-none">{fmtDate(date, "d")}</span>
           </div>
           <div>
             <p className="text-sm font-bold tabular-nums">
               {fmt(kcal)} <span className="text-xs font-normal text-muted">kcal</span>
             </p>
-            <p className="text-xs text-protein tabular-nums">{fmt(protein)}g protein</p>
+            <p className="text-xs text-protein tabular-nums">{fmt(protein)}g bílkovin</p>
           </div>
         </button>
-        <button onClick={onCopyToNextWeek} className="p-2 text-muted hover:text-accent" aria-label="Copy to next week">
+        <button onClick={onCopyToNextWeek} className="p-2 text-muted hover:text-accent" aria-label={t.planner.copyDayAria}>
           <Copy size={16} />
         </button>
       </div>
@@ -238,7 +235,7 @@ function MealChip({ meal }: { meal: PlannedMealDTO }) {
       )}
     >
       <GripVertical size={12} className="text-muted" />
-      {MEAL_TYPE_LABELS[meal.mealType]}
+      {MEAL_LABELS_CS[meal.mealType]}
       <span className="text-muted tabular-nums">{fmt(meal.totals.kcal)}</span>
     </div>
   );

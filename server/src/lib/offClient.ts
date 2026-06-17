@@ -48,6 +48,30 @@ function normalize(p: any): FoodSearchResult | null {
   };
 }
 
+const FIELDS =
+  "code,product_name,generic_name,brands,image_small_url,serving_quantity,nutriments";
+const CZECH_FILTER = 'countries_tags:"en:czech-republic"';
+
+/** One search-a-licious request, normalized. `czOnly` appends the Czech filter. */
+async function runSearch(q: string, czOnly: boolean): Promise<FoodSearchResult[]> {
+  const url = new URL(SEARCH_URL);
+  url.searchParams.set("q", czOnly ? `${q} ${CZECH_FILTER}` : q);
+  url.searchParams.set("lang", "cs"); // prefer Czech product names when available
+  url.searchParams.set("page_size", "25");
+  url.searchParams.set("fields", FIELDS);
+
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`Open Food Facts search failed (${res.status})`);
+  const json: any = await res.json();
+  return (json.hits ?? [])
+    .map(normalize)
+    .filter((x: FoodSearchResult | null): x is FoodSearchResult => x !== null);
+}
+
+/**
+ * Czech-first search with global fallback: return Czech-store products first, and
+ * if there are few of them, append non-duplicate global results.
+ */
 export async function searchFoods(query: string): Promise<FoodSearchResult[]> {
   const q = query.trim().toLowerCase();
   if (q.length < 2) return [];
@@ -55,27 +79,22 @@ export async function searchFoods(query: string): Promise<FoodSearchResult[]> {
   const cached = cache.get(q);
   if (cached && Date.now() - cached.at < TTL_MS) return cached.data;
 
-  const url = new URL(SEARCH_URL);
-  url.searchParams.set("q", q);
-  url.searchParams.set("page_size", "25");
-  url.searchParams.set(
-    "fields",
-    "code,product_name,generic_name,brands,image_small_url,serving_quantity,nutriments",
-  );
+  const czech = await runSearch(q, true);
+  let results = czech;
 
-  const res = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
-  if (!res.ok) throw new Error(`Open Food Facts search failed (${res.status})`);
-  const json: any = await res.json();
-  const results: FoodSearchResult[] = (json.hits ?? [])
-    .map(normalize)
-    .filter((x: FoodSearchResult | null): x is FoodSearchResult => x !== null);
+  if (czech.length < 8) {
+    const global = await runSearch(q, false);
+    const seen = new Set(czech.map((r) => r.barcode).filter(Boolean));
+    const extra = global.filter((r) => !r.barcode || !seen.has(r.barcode));
+    results = [...czech, ...extra];
+  }
 
   cache.set(q, { at: Date.now(), data: results });
   return results;
 }
 
 export async function getByBarcode(code: string): Promise<FoodSearchResult | null> {
-  const url = `${PRODUCT_URL}/${encodeURIComponent(code)}.json`;
+  const url = `${PRODUCT_URL}/${encodeURIComponent(code)}.json?lc=cs`;
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
   if (!res.ok) return null;
   const json: any = await res.json();

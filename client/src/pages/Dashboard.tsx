@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { format } from "date-fns";
 import { ChevronRight, Plus, TrendingUp } from "lucide-react";
 import { useToday, useDashboardWeek } from "../hooks/useDashboard";
 import { useLatestMetrics } from "../hooks/useMetrics";
@@ -12,6 +11,7 @@ import { MacroBar } from "../components/nutrition/MacroBar";
 import { WeeklyStrip } from "../components/nutrition/WeeklyStrip";
 import { ProteinStreak } from "../components/nutrition/ProteinStreak";
 import { FullScreenSpinner } from "../components/ui/Spinner";
+import { t, fmtDate } from "../lib/strings";
 import type { CustomFoodDTO } from "../lib/types";
 
 export default function Dashboard() {
@@ -23,10 +23,10 @@ export default function Dashboard() {
 
   if (today.isLoading || week.isLoading) return <FullScreenSpinner />;
 
-  const t = today.data!;
+  const td = today.data!;
   const w = week.data!;
   const todayIdx = todayIndexIn(weekStart);
-  const hasTarget = !!t.target;
+  const hasTarget = !!td.target;
 
   const weeklyKcalTarget = w.weeklyTarget?.kcal ?? 0;
   const weeklyConsumed = w.weekTotals.kcal;
@@ -36,40 +36,40 @@ export default function Dashboard() {
   return (
     <div className="animate-in space-y-5">
       <header className="pt-2">
-        <p className="text-sm text-muted">{format(new Date(), "EEEE, MMM d")}</p>
-        <h1 className="text-2xl font-extrabold">Today</h1>
+        <p className="text-sm text-muted capitalize">{fmtDate(new Date(), "EEEE d. MMMM")}</p>
+        <h1 className="text-2xl font-extrabold">{t.dashboard.today}</h1>
       </header>
 
       {!hasTarget && (
         <Link to="/settings" className="card flex items-center justify-between p-4">
-          <span className="text-sm">Set your daily calorie & protein targets to get started</span>
+          <span className="text-sm">{t.dashboard.setTargets}</span>
           <ChevronRight className="text-muted" size={20} />
         </Link>
       )}
 
       {/* Calorie ring + protein hero */}
       <section className="card flex flex-col items-center gap-5 p-5">
-        <CalorieRing consumed={t.consumed.kcal} target={t.target?.kcal ?? 0} />
+        <CalorieRing consumed={td.consumed.kcal} target={td.target?.kcal ?? 0} />
         <div className="w-full">
           <MacroBar
-            label="Protein"
-            value={t.consumed.protein}
-            target={t.target?.proteinG ?? null}
+            label={t.common.protein}
+            value={td.consumed.protein}
+            target={td.target?.proteinG ?? null}
             color="protein"
             hero
           />
         </div>
         <div className="grid w-full grid-cols-2 gap-3">
-          <MacroBar label="Carbs" value={t.consumed.carbs} target={t.target?.carbsG ?? null} color="carbs" />
-          <MacroBar label="Fat" value={t.consumed.fat} target={t.target?.fatG ?? null} color="fat" />
+          <MacroBar label={t.common.carbs} value={td.consumed.carbs} target={td.target?.carbsG ?? null} color="carbs" />
+          <MacroBar label={t.common.fat} value={td.consumed.fat} target={td.target?.fatG ?? null} color="fat" />
         </div>
       </section>
 
       {/* Weekly rollup */}
       <section className="card space-y-3 p-5">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-bold">This week</h2>
-          <Link to="/plan" className="text-xs text-accent">Open planner</Link>
+          <h2 className="font-bold">{t.dashboard.thisWeek}</h2>
+          <Link to="/plan" className="text-xs text-accent">{t.dashboard.openPlanner}</Link>
         </div>
         <WeeklyStrip
           perDay={w.days.map((d) => d.totals.kcal)}
@@ -84,16 +84,15 @@ export default function Dashboard() {
             </p>
             <p className="mt-0.5 text-xs text-muted">
               {weekRemaining > 0 ? (
-                <>
-                  <span className="text-kcal font-semibold">{fmt(weekRemaining)} kcal</span> to go
-                  {w.daysRemaining > 0 && ` over ${w.daysRemaining} more day${w.daysRemaining === 1 ? "" : "s"}`}
-                </>
+                <span className="text-kcal font-semibold">
+                  {t.dashboard.overDays(fmt(weekRemaining), w.daysRemaining)}
+                </span>
               ) : (
-                <span className="text-good font-semibold">Weekly calorie goal reached 🎯</span>
+                <span className="text-good font-semibold">{t.dashboard.weekGoalReached}</span>
               )}
             </p>
             <p className="mt-1 text-xs text-muted tabular-nums">
-              Protein this week: <span className="text-protein font-semibold">{fmt(w.weekTotals.protein)}g</span>
+              {t.dashboard.proteinThisWeek}: <span className="text-protein font-semibold">{fmt(w.weekTotals.protein)}g</span>
               {w.weeklyTarget && ` / ${fmt(w.weeklyTarget.proteinG)}g`}
             </p>
           </div>
@@ -109,7 +108,7 @@ export default function Dashboard() {
             <TrendingUp size={20} />
           </div>
           <div>
-            <p className="text-xs text-muted">Latest weight</p>
+            <p className="text-xs text-muted">{t.dashboard.latestWeight}</p>
             <p className="text-lg font-bold tabular-nums">
               {weightLatest ? `${fmt1(weightLatest.value)} kg` : "—"}
             </p>
@@ -158,7 +157,7 @@ function QuickAdd({
 
   return (
     <section className="space-y-2">
-      <h2 className="font-bold">Quick add</h2>
+      <h2 className="font-bold">{t.dashboard.quickAdd}</h2>
       <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
         {favorites.map((f) => (
           <button
@@ -171,7 +170,7 @@ function QuickAdd({
               <Plus size={16} className="shrink-0 text-accent" />
             </div>
             <span className="text-[11px] text-muted tabular-nums">
-              {fmt(f.proteinPer100g)}g P · {fmt(f.kcalPer100g)} kcal /100g
+              {fmt(f.proteinPer100g)}g B · {fmt(f.kcalPer100g)} kcal /100g
             </span>
           </button>
         ))}

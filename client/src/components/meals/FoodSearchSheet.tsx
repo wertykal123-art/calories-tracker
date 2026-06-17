@@ -1,10 +1,17 @@
-import { useState } from "react";
-import { Heart, Search, Star } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import { Heart, ScanLine, Search, Star } from "lucide-react";
 import type { AddMealItemInput, FoodSearchResult } from "@ct/shared";
 import { Sheet } from "../ui/Sheet";
 import { Spinner } from "../ui/Spinner";
+
+// Lazy-loaded: the ZXing barcode engine is heavy and only needed on scan.
+const BarcodeScanner = lazy(() =>
+  import("./BarcodeScanner").then((m) => ({ default: m.BarcodeScanner })),
+);
 import { useCustomFoods, useFoodMutations, useFoodSearch } from "../../hooks/useFoodSearch";
+import { api, ApiError } from "../../lib/api";
 import { fmt } from "../../lib/format";
+import { t } from "../../lib/strings";
 import type { CustomFoodDTO } from "../../lib/types";
 import { cn } from "../ui/cn";
 
@@ -23,49 +30,90 @@ type Tab = "search" | "favorites" | "custom";
 export function FoodSearchSheet({ open, onClose, onAdd }: Props) {
   const [tab, setTab] = useState<Tab>("search");
   const [selected, setSelected] = useState<Selected | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [scanLoading, setScanLoading] = useState(false);
 
   const close = () => {
     setSelected(null);
+    setScanError(null);
     onClose();
   };
 
+  const onBarcode = async (code: string) => {
+    setScanOpen(false);
+    setScanLoading(true);
+    setScanError(null);
+    try {
+      const food = await api.get<FoodSearchResult>(`/foods/barcode/${encodeURIComponent(code)}`);
+      setSelected({ kind: "off", food });
+    } catch (e) {
+      setScanError(e instanceof ApiError && e.status === 404 ? t.scanner.notFound : t.scanner.notFound);
+    } finally {
+      setScanLoading(false);
+    }
+  };
+
   return (
-    <Sheet open={open} onClose={close} title={selected ? "Add food" : "Find food"}>
-      {selected ? (
-        <ServingPicker
-          selected={selected}
-          onBack={() => setSelected(null)}
-          onConfirm={async (item) => {
-            await onAdd(item);
-            close();
-          }}
-        />
-      ) : (
-        <>
-          <div className="mb-4 flex gap-1 rounded-xl bg-surface-2 p-1">
-            {(["search", "favorites", "custom"] as Tab[]).map((tb) => (
-              <button
-                key={tb}
-                onClick={() => setTab(tb)}
-                className={cn(
-                  "flex-1 rounded-lg py-2 text-sm font-medium capitalize transition",
-                  tab === tb ? "bg-accent text-black" : "text-muted",
-                )}
-              >
-                {tb}
-              </button>
-            ))}
-          </div>
-          {tab === "search" && <SearchTab onPick={(food) => setSelected({ kind: "off", food })} />}
-          {tab === "favorites" && (
-            <LibraryTab favoriteOnly onPick={(food) => setSelected({ kind: "custom", food })} />
-          )}
-          {tab === "custom" && (
-            <CustomTab onPick={(food) => setSelected({ kind: "custom", food })} />
-          )}
-        </>
+    <>
+      <Sheet open={open} onClose={close} title={selected ? t.food.addTitle : t.food.findTitle}>
+        {selected ? (
+          <ServingPicker
+            selected={selected}
+            onBack={() => setSelected(null)}
+            onConfirm={async (item) => {
+              await onAdd(item);
+              close();
+            }}
+          />
+        ) : (
+          <>
+            <button
+              onClick={() => {
+                setScanError(null);
+                setScanOpen(true);
+              }}
+              className="btn-primary mb-3 w-full"
+            >
+              <ScanLine size={18} /> {t.food.scan}
+            </button>
+
+            {scanLoading && (
+              <div className="mb-3 flex items-center justify-center gap-2 text-sm text-muted">
+                <Spinner className="h-4 w-4" /> {t.scanner.searching}
+              </div>
+            )}
+            {scanError && <p className="mb-3 text-sm text-fat">{scanError}</p>}
+
+            <div className="mb-4 flex gap-1 rounded-xl bg-surface-2 p-1">
+              {(["search", "favorites", "custom"] as Tab[]).map((tb) => (
+                <button
+                  key={tb}
+                  onClick={() => setTab(tb)}
+                  className={cn(
+                    "flex-1 rounded-lg py-2 text-sm font-medium transition",
+                    tab === tb ? "bg-accent text-black" : "text-muted",
+                  )}
+                >
+                  {tb === "search" ? t.food.tabSearch : tb === "favorites" ? t.food.tabFavorites : t.food.tabCustom}
+                </button>
+              ))}
+            </div>
+            {tab === "search" && <SearchTab onPick={(food) => setSelected({ kind: "off", food })} />}
+            {tab === "favorites" && (
+              <LibraryTab favoriteOnly onPick={(food) => setSelected({ kind: "custom", food })} />
+            )}
+            {tab === "custom" && <CustomTab onPick={(food) => setSelected({ kind: "custom", food })} />}
+          </>
+        )}
+      </Sheet>
+
+      {scanOpen && (
+        <Suspense fallback={null}>
+          <BarcodeScanner open={scanOpen} onClose={() => setScanOpen(false)} onDetected={onBarcode} />
+        </Suspense>
       )}
-    </Sheet>
+    </>
   );
 }
 
@@ -80,7 +128,7 @@ function SearchTab({ onPick }: { onPick: (f: FoodSearchResult) => void }) {
         <input
           autoFocus
           className="input pl-10"
-          placeholder="Search foods (e.g. chicken, oats)…"
+          placeholder={t.food.searchPlaceholder}
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -92,7 +140,7 @@ function SearchTab({ onPick }: { onPick: (f: FoodSearchResult) => void }) {
           </div>
         )}
         {!isFetching && q.length >= 2 && data?.length === 0 && (
-          <p className="py-6 text-center text-sm text-muted">No results. Try the Custom tab.</p>
+          <p className="py-6 text-center text-sm text-muted">{t.food.noResults}</p>
         )}
         {data?.map((f) => (
           <button
@@ -109,7 +157,7 @@ function SearchTab({ onPick }: { onPick: (f: FoodSearchResult) => void }) {
               <p className="truncate text-sm font-semibold">{f.name}</p>
               <p className="text-xs text-muted">
                 {f.brand ? `${f.brand} · ` : ""}
-                {fmt(f.kcalPer100g)} kcal · {fmt(f.proteinPer100g)}g P /100g
+                {fmt(f.kcalPer100g)} kcal · {fmt(f.proteinPer100g)}g B /100g
               </p>
             </div>
           </button>
@@ -138,7 +186,7 @@ function LibraryTab({
   if (!data?.length)
     return (
       <p className="py-6 text-center text-sm text-muted">
-        {favoriteOnly ? "No favorites yet — star foods to pin them here." : "No saved foods yet."}
+        {favoriteOnly ? t.food.noFavorites : t.food.noSaved}
       </p>
     );
 
@@ -149,13 +197,13 @@ function LibraryTab({
           <button onClick={() => onPick(f)} className="min-w-0 flex-1 text-left">
             <p className="truncate text-sm font-semibold">{f.name}</p>
             <p className="text-xs text-muted">
-              {fmt(f.kcalPer100g)} kcal · {fmt(f.proteinPer100g)}g P /100g
+              {fmt(f.kcalPer100g)} kcal · {fmt(f.proteinPer100g)}g B /100g
             </p>
           </button>
           <button
             onClick={() => update.mutate({ id: f.id, isFavorite: !f.isFavorite })}
             className="p-1.5 text-muted"
-            aria-label="Toggle favorite"
+            aria-label="Oblíbené"
           >
             <Star size={18} className={f.isFavorite ? "fill-accent text-accent" : ""} />
           </button>
@@ -196,22 +244,22 @@ function CustomTab({ onPick }: { onPick: (f: CustomFoodDTO) => void }) {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted">Create a food (values per 100g).</p>
+      <p className="text-xs text-muted">{t.food.createHint}</p>
       <form onSubmit={submit} className="space-y-3">
-        <input className="input" placeholder="Name" value={form.name} onChange={set("name")} required />
+        <input className="input" placeholder={t.food.name} value={form.name} onChange={set("name")} required />
         <div className="grid grid-cols-2 gap-2">
           <NumInput label="kcal" value={form.kcalPer100g} onChange={set("kcalPer100g")} required />
-          <NumInput label="Protein (g)" value={form.proteinPer100g} onChange={set("proteinPer100g")} required />
-          <NumInput label="Carbs (g)" value={form.carbsPer100g} onChange={set("carbsPer100g")} />
-          <NumInput label="Fat (g)" value={form.fatPer100g} onChange={set("fatPer100g")} />
+          <NumInput label={`${t.common.protein} (g)`} value={form.proteinPer100g} onChange={set("proteinPer100g")} required />
+          <NumInput label={`${t.common.carbs} (g)`} value={form.carbsPer100g} onChange={set("carbsPer100g")} />
+          <NumInput label={`${t.common.fat} (g)`} value={form.fatPer100g} onChange={set("fatPer100g")} />
         </div>
-        <NumInput label="Default serving (g)" value={form.servingSizeG} onChange={set("servingSizeG")} />
+        <NumInput label={t.food.defaultServing} value={form.servingSizeG} onChange={set("servingSizeG")} />
         <button className="btn-primary w-full" disabled={create.isPending}>
-          {create.isPending ? "Saving…" : "Save & add"}
+          {create.isPending ? t.common.saving : t.food.saveAndAdd}
         </button>
       </form>
       <div className="pt-2">
-        <p className="mb-2 text-xs font-medium text-muted">Or pick from saved foods</p>
+        <p className="mb-2 text-xs font-medium text-muted">{t.food.orPickSaved}</p>
         <LibraryTab onPick={onPick} />
       </div>
     </div>
@@ -317,7 +365,7 @@ function ServingPicker({
   return (
     <div className="space-y-4">
       <button onClick={onBack} className="text-sm text-accent">
-        ← Back to search
+        {t.food.backToSearch}
       </button>
       <div>
         <p className="text-lg font-bold">{food.name}</p>
@@ -327,7 +375,7 @@ function ServingPicker({
       </div>
 
       <label className="block">
-        <span className="mb-1 block text-sm text-muted">Amount (grams)</span>
+        <span className="mb-1 block text-sm text-muted">{t.food.amountGrams}</span>
         <input
           type="number"
           inputMode="decimal"
@@ -340,20 +388,20 @@ function ServingPicker({
 
       <div className="grid grid-cols-4 gap-2 rounded-xl bg-surface-2 p-3 text-center">
         <Macro label="kcal" value={preview.kcal} className="text-kcal" />
-        <Macro label="P" value={preview.protein} className="text-protein" />
-        <Macro label="C" value={preview.carbs} className="text-carbs" />
-        <Macro label="F" value={preview.fat} className="text-fat" />
+        <Macro label="B" value={preview.protein} className="text-protein" />
+        <Macro label="S" value={preview.carbs} className="text-carbs" />
+        <Macro label="T" value={preview.fat} className="text-fat" />
       </div>
 
       {selected.kind === "off" && (
         <button onClick={saveToLibrary} className="btn-ghost w-full text-sm" disabled={saved || create.isPending}>
           <Heart size={16} className={saved ? "fill-accent text-accent" : ""} />
-          {saved ? "Saved to favorites" : "Save to favorites"}
+          {saved ? t.food.savedToFavorites : t.food.saveToFavorites}
         </button>
       )}
 
       <button onClick={confirm} className="btn-primary w-full">
-        Add to meal
+        {t.food.addToMeal}
       </button>
     </div>
   );

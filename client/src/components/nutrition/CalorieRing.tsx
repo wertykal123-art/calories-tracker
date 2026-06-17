@@ -1,4 +1,5 @@
 import { fmt, clamp } from "../../lib/format";
+import { t } from "../../lib/strings";
 
 interface Props {
   consumed: number;
@@ -22,15 +23,15 @@ export function CalorieRing({ consumed, target, size = 200 }: Props) {
   const offset = c * (1 - progress);
 
   let color = "#ffb454"; // amber: under target, keep eating
-  let stateLabel = "to go";
-  let stateValue = fmt(Math.max(0, remaining));
+  let stateLabel: string = t.ring.toGo;
+  let stateValue: string = fmt(Math.max(0, remaining));
   if (pct >= 0.97 && pct <= 1.08) {
     color = "#c2f04a"; // on target
-    stateLabel = "on target";
-    stateValue = "Nice";
+    stateLabel = t.ring.onTarget;
+    stateValue = t.ring.nice;
   } else if (pct > 1.08) {
     color = "#f78da7"; // over
-    stateLabel = "over";
+    stateLabel = t.ring.over;
     stateValue = fmt(Math.abs(remaining));
   }
 
@@ -53,7 +54,7 @@ export function CalorieRing({ consumed, target, size = 200 }: Props) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-4xl font-extrabold tabular-nums">{stateValue}</span>
-        <span className="text-sm text-muted">{stateLabel === "to go" ? "kcal to go" : stateLabel}</span>
+        <span className="text-sm text-muted">{stateLabel === t.ring.toGo ? t.ring.kcalToGo : stateLabel}</span>
         <span className="mt-1 text-xs text-muted tabular-nums">
           {fmt(consumed)} / {fmt(target)}
         </span>

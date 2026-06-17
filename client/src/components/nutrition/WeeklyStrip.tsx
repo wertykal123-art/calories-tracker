@@ -1,6 +1,6 @@
-import { WEEKDAYS } from "@ct/shared";
 import { clamp } from "../../lib/format";
 import { cn } from "../ui/cn";
+import { WEEKDAYS_CS } from "../../lib/strings";
 
 interface Props {
   /** kcal per day, index 0..6 (Mon..Sun) */
@@ -34,7 +34,7 @@ export function WeeklyStrip({ perDay, dailyTarget, todayIndex }: Props) {
                 isToday ? "text-accent" : "text-muted",
               )}
             >
-              {WEEKDAYS[i]}
+              {WEEKDAYS_CS[i]}
             </span>
           </div>
         );

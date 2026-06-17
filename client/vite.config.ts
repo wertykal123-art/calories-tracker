@@ -9,9 +9,10 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["favicon.svg", "apple-touch-icon.png"],
       manifest: {
-        name: "Macros — Meal & Nutrition Tracker",
+        name: "Macros — Jídelníček a nutriční tracker",
         short_name: "Macros",
-        description: "Plan weekly meals, hit your calorie & protein goals, build muscle.",
+        description: "Plánuj týdenní jídla, plň cíle kalorií a bílkovin, buduj svaly.",
+        lang: "cs",
         theme_color: "#0f1115",
         background_color: "#0f1115",
         display: "standalone",

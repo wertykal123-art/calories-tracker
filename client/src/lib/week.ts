@@ -1,4 +1,5 @@
 import { addDays, format, startOfWeek } from "date-fns";
+import { cs } from "date-fns/locale";
 
 /** Monday-of-week as "YYYY-MM-DD" for a given date (local). */
 export function weekStartOf(date: Date): string {
@@ -15,14 +16,14 @@ export function shiftWeek(weekStart: string, weeks: number): string {
   return weekStartOf(addDays(d, weeks * 7));
 }
 
-/** Human label like "Jun 15 – 21". */
+/** Human label like "15. – 21. čvn". */
 export function weekLabel(weekStart: string): string {
   const start = new Date(weekStart + "T00:00:00");
   const end = addDays(start, 6);
   const sameMonth = start.getMonth() === end.getMonth();
   return sameMonth
-    ? `${format(start, "MMM d")} – ${format(end, "d")}`
-    : `${format(start, "MMM d")} – ${format(end, "MMM d")}`;
+    ? `${format(start, "d.", { locale: cs })} – ${format(end, "d. MMM", { locale: cs })}`
+    : `${format(start, "d. MMM", { locale: cs })} – ${format(end, "d. MMM", { locale: cs })}`;
 }
 
 /** Date for a given dayOfWeek (0=Mon) within a weekStart. */
