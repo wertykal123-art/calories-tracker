@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-bg text-text font-sans antialiased;
+  /* Respect device notches */
+  overscroll-behavior-y: none;
+}
+
+/* Hide scrollbars on horizontal scrollers but keep them functional */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Safe-area helpers for iOS PWAs */
+.pb-safe {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+}
+.pt-safe {
+  padding-top: calc(env(safe-area-inset-top) + 0.5rem);
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl bg-surface border border-border shadow-card;
+  }
+  .input {
+    @apply w-full rounded-xl bg-surface-2 border border-border px-4 py-3 text-text
+      placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/60
+      focus:border-transparent transition;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold
+      transition active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-primary {
+    @apply btn bg-accent text-black hover:bg-accent-dim;
+  }
+  .btn-ghost {
+    @apply btn bg-surface-2 text-text hover:bg-border;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium;
+  }
+}
+
+/* Subtle fade-in for page transitions */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-in {
+  animation: fade-in 0.25s ease;
+}
+
+/* Sheet slide-up */
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.animate-sheet {
+  animation: slide-up 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}

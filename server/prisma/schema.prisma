@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  metrics     BodyMetric[]
+  customFoods CustomFood[]
+  mealPlans   MealPlan[]
+  targets     DailyTarget[]
+}
+
+model BodyMetric {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  measuredAt DateTime
+  weightKg   Float?
+  heightCm   Float?
+  bodyFatPct Float?
+  waistCm    Float?
+  chestCm    Float?
+  armCm      Float?
+  note       String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, measuredAt])
+}
+
+/// Reusable food/meal library (custom entries + items saved from Open Food Facts).
+/// Nutrition is stored per 100g (canonical); the UI scales by serving size.
+model CustomFood {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  brand          String?
+  barcode        String?
+  source         String   @default("custom") // "custom" | "off"
+  servingSizeG   Float    @default(100)
+  kcalPer100g    Float
+  proteinPer100g Float
+  carbsPer100g   Float
+  fatPer100g     Float
+  fiberPer100g   Float?
+  sugarPer100g   Float?
+  isFavorite     Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  mealItems MealItem[]
+
+  @@index([userId, name])
+  @@index([userId, isFavorite])
+}
+
+/// One week of planning. weekStart is normalized to Monday 00:00 UTC.
+model MealPlan {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart DateTime
+  createdAt DateTime @default(now())
+
+  plannedMeals PlannedMeal[]
+
+  @@unique([userId, weekStart])
+}
+
+/// One meal slot on a specific day of the week (0 = Monday ... 6 = Sunday).
+model PlannedMeal {
+  id         String   @id @default(cuid())
+  mealPlanId String
+  mealPlan   MealPlan @relation(fields: [mealPlanId], references: [id], onDelete: Cascade)
+  dayOfWeek  Int
+  mealType   MealType
+  position   Int      @default(0)
+  eaten      Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  items MealItem[]
+
+  @@index([mealPlanId, dayOfWeek])
+}
+
+/// A food entry inside a planned meal, storing a nutrition snapshot so that
+/// historical totals remain stable even if the library/OFF data later changes.
+model MealItem {
+  id            String      @id @default(cuid())
+  plannedMealId String
+  plannedMeal   PlannedMeal @relation(fields: [plannedMealId], references: [id], onDelete: Cascade)
+  customFoodId  String?
+  customFood    CustomFood? @relation(fields: [customFoodId], references: [id], onDelete: SetNull)
+
+  name      String
+  quantityG Float
+  kcal      Float
+  protein   Float
+  carbs     Float
+  fat       Float
+  fiber     Float?
+  sugar     Float?
+  createdAt DateTime @default(now())
+
+  @@index([plannedMealId])
+}
+
+/// Daily targets. effectiveFrom lets targets change over time (e.g. during a
+/// bulk) without corrupting past weeks. Weekly target = active daily x 7.
+model DailyTarget {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  effectiveFrom DateTime @default(now())
+  kcal          Int
+  proteinG      Int
+  carbsG        Int?
+  fatG          Int?
+  createdAt     DateTime @default(now())
+
+  @@index([userId, effectiveFrom])
+}

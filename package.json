@@ -1,0 +1,30 @@
+{
+  "name": "calories-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mobile-first PWA for weekly meal planning, nutrition & body-metric tracking (muscle gain)",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "npm -w shared run build && concurrently -n shared,server,client -c gray,blue,magenta \"npm:dev:shared\" \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:shared": "npm -w shared run dev",
+    "dev:server": "npm -w server run dev",
+    "dev:client": "npm -w client run dev",
+    "build": "npm -w shared run build && npm -w client run build && npm -w server run build",
+    "start": "npm -w server run start",
+    "db:migrate": "npm -w server run db:migrate",
+    "db:seed": "npm -w server run db:seed",
+    "test": "npm -w server run test",
+    "postinstall": "prisma generate --schema server/prisma/schema.prisma"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "prisma": "^5.18.0"
+  }
+}
